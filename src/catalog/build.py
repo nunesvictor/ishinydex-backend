@@ -27,6 +27,7 @@ from django.utils.translation import gettext_lazy as _
 
 from catalog.choices import specimen_options
 from core.consts import TYPES_DICT
+from home.choices import Pokeball
 from home.models import HOME_ORIGIN_VERSIONS, HOME_TRANSFER_VERSIONS
 from home.origin_marks import ORIGIN_MARK_VERSION_GROUPS
 from home.services import default_forms
@@ -161,6 +162,13 @@ MOVE_LEARN_METHODS = (
 GAME_SHINY_LOCKS_FILE = (
     Path(__file__).resolve().parent.parent / "pokedex/data/game_shiny_locks.json"
 )
+
+# Pokébolas com que um Pokémon pode existir, por jogo de origem: captura,
+# ovo, presente/evento e as dúvidas, permitidas por ora (#144).
+ORIGIN_BALLS_FILE = (
+    Path(__file__).resolve().parent.parent / "pokedex/data/origin_balls.json"
+)
+ORIGIN_BALL_PATHS = ("capture", "egg", "gift", "doubt")
 
 # Formas que podem aparecer como alfa em cada jogo (motivo "Sem alfa" das
 # Caçadas, #123).
@@ -872,6 +880,36 @@ def _game_shiny_locks(species_of_group: dict[str, set[str]]) -> list[dict]:
     return result
 
 
+def _origin_balls() -> list[dict]:
+    """As bolas de ``ORIGIN_BALLS_FILE``, uma entrada por grupo de versões,
+    na ordem das escolhas. Falha com grupo desconhecido ou repetido, bola
+    desconhecida, bola em dois caminhos ou entrada sem bola."""
+    games = json.loads(ORIGIN_BALLS_FILE.read_text(encoding="utf-8"))["games"]
+    known = {*VersionGroup.objects.values_list("name", flat=True), "pokemon-go"}
+    order = {ball: i for i, ball in enumerate(Pokeball.values)}
+    result, seen = [], set()
+    for game in games:
+        groups = game["versionGroups"]
+        if unknown := sorted(set(groups) - known):
+            raise CatalogError(f"bolas por origem com grupos desconhecidos: {unknown}")
+        if repeated := sorted({g for g in groups if groups.count(g) > 1 or g in seen}):
+            raise CatalogError(f"bolas por origem com grupos repetidos: {repeated}")
+        seen.update(groups)
+        balls = [b for path in ORIGIN_BALL_PATHS for b in game[path]]
+        if not balls:
+            raise CatalogError(f"bolas por origem sem bola: {groups}")
+        if unknown := sorted(set(balls) - order.keys()):
+            raise CatalogError(f"bolas por origem desconhecidas: {unknown}")
+        if repeated := sorted({b for b in balls if balls.count(b) > 1}):
+            raise CatalogError(f"bolas por origem repetidas em {groups}: {repeated}")
+        paths = {
+            path: sorted(game[path], key=order.__getitem__)
+            for path in ORIGIN_BALL_PATHS
+        }
+        result += [{"versionGroup": group, **paths} for group in groups]
+    return sorted(result, key=lambda entry: entry["versionGroup"])
+
+
 def _shiny_methods() -> list[dict]:
     """Os métodos de ``SHINY_METHODS_FILE``. Falha com id repetido, sem
     unidade, com unidade fora de ``SHINY_METHOD_UNITS`` ou com versão
@@ -1158,6 +1196,9 @@ def build_catalog(version: str) -> dict:
         # jogo; e as formas que não podem ser shiny em cada versão.
         "gameForms": _game_forms(species_of_group),
         "gameShinyLocks": _game_shiny_locks(species_of_group),
+        # As Pokébolas possíveis por jogo de origem (grupo da versão do OT),
+        # por caminho; o app usa a união deles (#144). Chave nova, aditiva.
+        "originBalls": _origin_balls(),
         # Formas que podem aparecer como alfa em cada jogo (Legends: Arceus e
         # Legends: Z-A), para o motivo "Sem alfa". Chave nova, aditiva.
         "alphaForms": _alpha_forms(species_of_group),
