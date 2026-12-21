@@ -1,0 +1,38 @@
+{
+  "sources": [
+    "https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_with_form_differences",
+    "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_HOME"
+  ],
+  "notes": [
+    "Grupos de formas da mesma espécie que trocam entre si num jogo e continuam assim no HOME (ishinydex-backend#145, para ishinydex-frontend#456): um Landorus Incarnate enviado para o Sword/Shield ou o Legends: Arceus pode voltar Therian. O app usa os grupos no \"Evoluiu ou mudou de forma…\", na volta de um espécime ao HOME.",
+    "Só entram formas do dex padrão: as que o HOME não guarda (Giratina, Dialga e Palkia Origem; as fusões do Kyurem, do Necrozma e do Calyrex; as máscaras da Ogerpon) e as só de batalha ficam de fora pelo próprio dex padrão. Espécies de forma fixa (Vivillon, Unown, Alcremie, Minior, as formas regionais) não entram.",
+    "Os casos em dúvida (Shaymin, Furfrou, Deerling/Sawsbuck, Burmy e Hoopa) foram confirmados pelo usuário em 2026-12-19. Zygarde: só 10% e 50%; as formas Power Construct não estão no dex padrão."
+  ],
+  "groups": [
+    ["burmy-plant", "burmy-sandy", "burmy-trash"],
+    ["deerling-spring", "deerling-summer", "deerling-autumn", "deerling-winter"],
+    ["deoxys-normal", "deoxys-attack", "deoxys-defense", "deoxys-speed"],
+    ["enamorus-incarnate", "enamorus-therian"],
+    [
+      "furfrou-natural",
+      "furfrou-heart",
+      "furfrou-star",
+      "furfrou-diamond",
+      "furfrou-debutante",
+      "furfrou-matron",
+      "furfrou-dandy",
+      "furfrou-la-reine",
+      "furfrou-kabuki",
+      "furfrou-pharaoh"
+    ],
+    ["hoopa", "hoopa-unbound"],
+    ["landorus-incarnate", "landorus-therian"],
+    ["oricorio-baile", "oricorio-pom-pom", "oricorio-pau", "oricorio-sensu"],
+    ["rotom", "rotom-heat", "rotom-wash", "rotom-frost", "rotom-fan", "rotom-mow"],
+    ["sawsbuck-spring", "sawsbuck-summer", "sawsbuck-autumn", "sawsbuck-winter"],
+    ["shaymin-land", "shaymin-sky"],
+    ["thundurus-incarnate", "thundurus-therian"],
+    ["tornadus-incarnate", "tornadus-therian"],
+    ["zygarde-50", "zygarde-10"]
+  ]
+}
