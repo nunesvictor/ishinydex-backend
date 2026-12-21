@@ -124,6 +124,11 @@ class CatalogTests(TestCase):
         patcher = mock.patch.object(catalog, "GAME_SHINY_LOCKS_FILE", self.game_locks)
         patcher.start()
         self.addCleanup(patcher.stop)
+        self.unique = self.tmp / "unique.json"
+        self.write_game_data(self.unique, "encounters", "version", "scarlet")
+        patcher = mock.patch.object(catalog, "UNIQUE_ENCOUNTERS_FILE", self.unique)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.cutoffs = self.tmp / "cutoffs.json"
         self.write_cutoffs()
         patcher = mock.patch.object(catalog, "HOME_CUTOFFS_FILE", self.cutoffs)
@@ -711,6 +716,9 @@ class CatalogTests(TestCase):
         )
         self.assertEqual(data["gameShinyLocks"], [{"version": "scarlet", "forms": [2]}])
         self.assertEqual(
+            data["uniqueEncounters"], [{"version": "scarlet", "forms": [2]}]
+        )
+        self.assertEqual(
             data["alphaForms"], [{"versionGroup": "scarlet-violet", "forms": [2]}]
         )
         self.assertEqual(
@@ -808,6 +816,7 @@ class CatalogTests(TestCase):
             (self.game_forms, "games", "versionGroup"),
             (self.alphas, "games", "versionGroup"),
             (self.game_locks, "locks", "version"),
+            (self.unique, "encounters", "version"),
         ):
             good = "scarlet-violet" if field == "versionGroup" else "scarlet"
             cases = [
@@ -821,6 +830,23 @@ class CatalogTests(TestCase):
                     with self.assertRaisesRegex(catalog.CatalogError, message):
                         catalog.build_catalog("v")
             self.write_game_data(file, key, field, good)
+
+    def test_unique_encounters_repeated(self):
+        entry = {"version": "scarlet", "forms": ["ivysaur"]}
+        cases = [
+            ([entry, entry], "versão repetida: scarlet"),
+            (
+                [{"version": "scarlet", "forms": ["ivysaur", "ivysaur"]}],
+                "formas repetidas: \\['ivysaur'\\]",
+            ),
+        ]
+        for encounters, message in cases:
+            with self.subTest(message=message):
+                self.unique.write_text(
+                    json.dumps({"sources": [], "notes": [], "encounters": encounters})
+                )
+                with self.assertRaisesRegex(catalog.CatalogError, message):
+                    catalog.build_catalog("v")
 
     def test_home_cutoffs(self):
         sm = f.make_version_group(
@@ -1253,6 +1279,7 @@ class ShippedGameDataTests(TestCase):
             (catalog.ALPHA_FORMS_FILE, "games", "versionGroup"),
             (catalog.HOME_EGGS_FILE, "games", "versionGroup"),
             (catalog.GAME_SHINY_LOCKS_FILE, "locks", "version"),
+            (catalog.UNIQUE_ENCOUNTERS_FILE, "encounters", "version"),
         ):
             data = json.loads(file.read_text(encoding="utf-8"))
             with self.subTest(file=file.name):
