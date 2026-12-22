@@ -1,0 +1,143 @@
+{
+  "sources": ["https://serebii.net/legendsz-a/items.shtml", "https://claude.ai/artifact/RjmJEknJvYHYZrNHsWdkJb"],
+  "notes": [
+    "Pokébolas com que um Pokémon pode existir, por jogo de origem (o grupo da versão do OT; as DLCs seguem o jogo base), #144. Válida = captura + ovo + presente/evento + dúvida.",
+    "Conservadora: na dúvida, a bola é permitida (\"doubt\"), para nunca acusar um espécime legítimo. As dúvidas ficam separadas só para revisão.",
+    "Revisada pelo usuário em 2026-12-21 (rascunho na segunda fonte). A Bulbapedia recusou o acesso automatizado; as regras vêm das bolas de cada geração e da herança de bola por ovo (geração 6+). Nada do PKHeX.",
+    "Park Ball e Strange Ball não estão nas escolhas do app e ficam de fora."
+  ],
+  "games": [
+    {
+      "versionGroups": ["red-green-japan", "blue-japan", "red-blue", "yellow", "gold-silver", "crystal"],
+      "capture": ["poke-ball"],
+      "egg": [],
+      "gift": [],
+      "doubt": [],
+      "note": "Virtual Console: o Poké Transporter põe todos na Poké Ball, inclusive Mew e Celebi."
+    },
+    {
+      "versionGroups": ["ruby-sapphire", "emerald"],
+      "capture": ["poke-ball", "great-ball", "ultra-ball", "master-ball", "premier-ball", "net-ball", "nest-ball", "dive-ball", "timer-ball", "repeat-ball", "luxury-ball", "safari-ball"],
+      "egg": [],
+      "gift": [],
+      "doubt": [],
+      "note": "Geração 3: ovo nasce em Poké Ball."
+    },
+    {
+      "versionGroups": ["firered-leafgreen"],
+      "capture": ["poke-ball", "great-ball", "ultra-ball", "master-ball", "premier-ball", "net-ball", "nest-ball", "dive-ball", "timer-ball", "repeat-ball", "luxury-ball", "safari-ball"],
+      "egg": [],
+      "gift": [],
+      "doubt": ["cherish-ball"],
+      "note": "Cherish: presentes do relançamento no Switch não confirmados."
+    },
+    {
+      "versionGroups": ["colosseum", "xd"],
+      "capture": ["poke-ball", "great-ball", "ultra-ball", "master-ball", "premier-ball", "net-ball", "nest-ball", "dive-ball", "timer-ball", "repeat-ball", "luxury-ball"],
+      "egg": [],
+      "gift": [],
+      "doubt": ["safari-ball"],
+      "note": "Safari: Orre não tem Safari Zone, mas a bola existe como item da geração 3."
+    },
+    {
+      "versionGroups": ["diamond-pearl", "platinum"],
+      "capture": ["poke-ball", "great-ball", "ultra-ball", "master-ball", "premier-ball", "net-ball", "nest-ball", "dive-ball", "timer-ball", "repeat-ball", "luxury-ball", "safari-ball", "heal-ball", "dusk-ball", "quick-ball"],
+      "egg": [],
+      "gift": ["cherish-ball"],
+      "doubt": ["fast-ball", "friend-ball", "lure-ball", "level-ball", "heavy-ball", "love-ball", "moon-ball"],
+      "note": "Apricorn: a bola pode chegar como item trocado do HGSS."
+    },
+    {
+      "versionGroups": ["heartgold-soulsilver"],
+      "capture": ["poke-ball", "great-ball", "ultra-ball", "master-ball", "premier-ball", "net-ball", "nest-ball", "dive-ball", "timer-ball", "repeat-ball", "luxury-ball", "safari-ball", "heal-ball", "dusk-ball", "quick-ball", "fast-ball", "friend-ball", "lure-ball", "level-ball", "heavy-ball", "love-ball", "moon-ball", "sport-ball"],
+      "egg": [],
+      "gift": ["cherish-ball"],
+      "doubt": [],
+      "note": "Sport: Bug-Catching Contest."
+    },
+    {
+      "versionGroups": ["black-white", "black-2-white-2"],
+      "capture": ["poke-ball", "great-ball", "ultra-ball", "master-ball", "premier-ball", "heal-ball", "net-ball", "nest-ball", "dive-ball", "dusk-ball", "timer-ball", "quick-ball", "repeat-ball", "luxury-ball"],
+      "egg": [],
+      "gift": ["dream-ball", "cherish-ball"],
+      "doubt": [],
+      "note": "Dream Ball: Dream World/Entralink. Ovo ainda nasce em Poké Ball."
+    },
+    {
+      "versionGroups": ["x-y", "omega-ruby-alpha-sapphire"],
+      "capture": ["poke-ball", "great-ball", "ultra-ball", "master-ball", "premier-ball", "heal-ball", "net-ball", "nest-ball", "dive-ball", "dusk-ball", "timer-ball", "quick-ball", "repeat-ball", "luxury-ball"],
+      "egg": ["fast-ball", "friend-ball", "lure-ball", "level-ball", "heavy-ball", "love-ball", "moon-ball", "dream-ball", "sport-ball", "safari-ball"],
+      "gift": ["cherish-ball"],
+      "doubt": [],
+      "note": "Da geração 6 em diante o ovo herda a bola da mãe, que pode ter vindo pelo Bank (Master e Cherish viram Poké Ball)."
+    },
+    {
+      "versionGroups": ["sun-moon", "ultra-sun-ultra-moon"],
+      "capture": ["poke-ball", "great-ball", "ultra-ball", "master-ball", "premier-ball", "heal-ball", "net-ball", "nest-ball", "dive-ball", "dusk-ball", "timer-ball", "quick-ball", "repeat-ball", "luxury-ball", "fast-ball", "friend-ball", "lure-ball", "level-ball", "heavy-ball", "love-ball", "moon-ball", "beast-ball"],
+      "egg": ["dream-ball", "sport-ball", "safari-ball"],
+      "gift": ["cherish-ball"],
+      "doubt": []
+    },
+    {
+      "versionGroups": ["lets-go-pikachu-lets-go-eevee"],
+      "capture": ["poke-ball", "great-ball", "ultra-ball", "master-ball", "premier-ball"],
+      "egg": [],
+      "gift": [],
+      "doubt": ["cherish-ball"],
+      "note": "Sem ovos. Cherish: presentes não confirmados."
+    },
+    {
+      "versionGroups": ["pokemon-go"],
+      "capture": ["poke-ball", "great-ball", "ultra-ball", "master-ball", "premier-ball"],
+      "egg": [],
+      "gift": [],
+      "doubt": []
+    },
+    {
+      "versionGroups": ["sword-shield", "the-isle-of-armor", "the-crown-tundra"],
+      "capture": ["poke-ball", "great-ball", "ultra-ball", "master-ball", "premier-ball", "heal-ball", "net-ball", "nest-ball", "dive-ball", "dusk-ball", "timer-ball", "quick-ball", "repeat-ball", "luxury-ball", "fast-ball", "friend-ball", "lure-ball", "level-ball", "heavy-ball", "love-ball", "moon-ball", "dream-ball", "sport-ball", "safari-ball", "beast-ball"],
+      "egg": [],
+      "gift": ["cherish-ball"],
+      "doubt": []
+    },
+    {
+      "versionGroups": ["brilliant-diamond-shining-pearl"],
+      "capture": ["poke-ball", "great-ball", "ultra-ball", "master-ball", "premier-ball", "heal-ball", "net-ball", "nest-ball", "dive-ball", "dusk-ball", "timer-ball", "quick-ball", "repeat-ball", "luxury-ball", "safari-ball"],
+      "egg": ["fast-ball", "friend-ball", "lure-ball", "level-ball", "heavy-ball", "love-ball", "moon-ball", "dream-ball", "sport-ball", "beast-ball"],
+      "gift": ["cherish-ball"],
+      "doubt": [],
+      "note": "As mães podem vir do HOME."
+    },
+    {
+      "versionGroups": ["legends-arceus"],
+      "capture": ["lapoke-ball", "lagreat-ball", "laultra-ball", "lafeather-ball", "lawing-ball", "lajet-ball", "laheavy-ball", "laleaden-ball", "lagigaton-ball", "laorigin-ball"],
+      "egg": [],
+      "gift": [],
+      "doubt": [],
+      "note": "Sem ovos, sem Master Ball (confirmado pelo usuário em 2026-12-21): o Arceus de Hisui também é capturado numa bola do jogo."
+    },
+    {
+      "versionGroups": ["scarlet-violet", "the-teal-mask", "the-indigo-disk"],
+      "capture": ["poke-ball", "great-ball", "ultra-ball", "master-ball", "premier-ball", "heal-ball", "net-ball", "nest-ball", "dive-ball", "dusk-ball", "timer-ball", "quick-ball", "repeat-ball", "luxury-ball", "fast-ball", "friend-ball", "lure-ball", "level-ball", "heavy-ball", "love-ball", "moon-ball", "dream-ball", "sport-ball", "safari-ball", "beast-ball"],
+      "egg": [],
+      "gift": ["cherish-ball"],
+      "doubt": []
+    },
+    {
+      "versionGroups": ["legends-za", "mega-dimension"],
+      "capture": ["poke-ball", "great-ball", "ultra-ball", "master-ball", "premier-ball", "heal-ball", "net-ball", "nest-ball", "dive-ball", "dusk-ball", "timer-ball", "quick-ball", "repeat-ball", "luxury-ball", "fast-ball", "friend-ball", "lure-ball", "level-ball", "heavy-ball", "love-ball", "moon-ball", "dream-ball", "sport-ball", "safari-ball", "beast-ball"],
+      "egg": [],
+      "gift": [],
+      "doubt": ["cherish-ball"],
+      "note": "As 25 bolas da lista de itens do Serebii. Sem ovos. Cherish: presentes não confirmados."
+    },
+    {
+      "versionGroups": ["champions"],
+      "capture": [],
+      "egg": [],
+      "gift": [],
+      "doubt": ["poke-ball", "great-ball", "ultra-ball", "master-ball", "premier-ball", "heal-ball", "net-ball", "nest-ball", "dive-ball", "dusk-ball", "timer-ball", "quick-ball", "repeat-ball", "luxury-ball", "fast-ball", "friend-ball", "lure-ball", "level-ball", "heavy-ball", "love-ball", "moon-ball", "dream-ball", "sport-ball", "safari-ball", "beast-ball", "cherish-ball"],
+      "note": "Os Pokémon do Champions não vão para o HOME e o recrutamento dá bolas aleatórias: sem filtro entre as bolas normais."
+    }
+  ]
+}

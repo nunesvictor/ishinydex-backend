@@ -12,6 +12,7 @@ from django.test import TestCase
 
 from catalog import build as catalog
 from core.tests import factories as f
+from home.choices import Pokeball
 from home.models import HOME_ORIGIN_VERSIONS, HOME_TRANSFER_VERSIONS
 from pokedex.models import (
     EvolutionMethod,
@@ -124,6 +125,11 @@ class CatalogTests(TestCase):
         patcher = mock.patch.object(catalog, "GAME_SHINY_LOCKS_FILE", self.game_locks)
         patcher.start()
         self.addCleanup(patcher.stop)
+        self.origin_balls = self.tmp / "origin_balls.json"
+        self.write_origin_balls(self.origin_game(["scarlet-violet"]))
+        patcher = mock.patch.object(catalog, "ORIGIN_BALLS_FILE", self.origin_balls)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.unique = self.tmp / "unique.json"
         self.write_game_data(self.unique, "encounters", "version", "scarlet")
         patcher = mock.patch.object(catalog, "UNIQUE_ENCOUNTERS_FILE", self.unique)
@@ -163,6 +169,21 @@ class CatalogTests(TestCase):
         patcher = mock.patch.object(catalog, "SHINY_ODDS_FILE", self.odds)
         patcher.start()
         self.addCleanup(patcher.stop)
+
+    def write_origin_balls(self, *games):
+        self.origin_balls.write_text(
+            json.dumps({"sources": [], "notes": [], "games": list(games)})
+        )
+
+    @staticmethod
+    def origin_game(groups, capture=("poke-ball",), egg=(), gift=(), doubt=()):
+        return {
+            "versionGroups": list(groups),
+            "capture": list(capture),
+            "egg": list(egg),
+            "gift": list(gift),
+            "doubt": list(doubt),
+        }
 
     def write_cutoffs(self, *cutoffs):
         self.cutoffs.write_text(
@@ -874,6 +895,61 @@ class CatalogTests(TestCase):
                         catalog.build_catalog("v")
             self.write_game_data(file, key, field, good)
 
+    def test_origin_balls(self):
+        self.write_origin_balls(
+            self.origin_game(
+                ["the-teal-mask", "scarlet-violet"],
+                capture=["luxury-ball", "poke-ball"],
+                egg=["moon-ball"],
+                gift=["cherish-ball"],
+            ),
+            self.origin_game(["pokemon-go"], doubt=["great-ball"], capture=[]),
+        )
+
+        self.assertEqual(
+            catalog.build_catalog("v")["originBalls"],
+            [
+                {
+                    "versionGroup": "pokemon-go",
+                    "capture": [],
+                    "egg": [],
+                    "gift": [],
+                    "doubt": ["great-ball"],
+                },
+                *(
+                    {
+                        "versionGroup": group,
+                        # Na ordem das escolhas, não na do arquivo.
+                        "capture": ["poke-ball", "luxury-ball"],
+                        "egg": ["moon-ball"],
+                        "gift": ["cherish-ball"],
+                        "doubt": [],
+                    }
+                    for group in ("scarlet-violet", "the-teal-mask")
+                ),
+            ],
+        )
+
+    def test_bad_origin_balls_fail(self):
+        game = self.origin_game
+        cases = [
+            ([game(["kalos"])], "grupos desconhecidos: \\['kalos'\\]"),
+            ([game(["x-y", "x-y"])], "grupos repetidos"),
+            ([game(["scarlet-violet"]), game(["scarlet-violet"])], "grupos repetidos"),
+            ([game(["scarlet-violet"], capture=[])], "sem bola"),
+            ([game(["scarlet-violet"], capture=["park-ball"])], "desconhecidas"),
+            (
+                [game(["scarlet-violet"], egg=["poke-ball"])],
+                "repetidas em \\['scarlet-violet'\\]: \\['poke-ball'\\]",
+            ),
+        ]
+        f.make_version_group(name="x-y", versions=["x"], pokedexes=[], order=15)
+        for games, message in cases:
+            with self.subTest(message=message):
+                self.write_origin_balls(*games)
+                with self.assertRaisesRegex(catalog.CatalogError, message):
+                    catalog.build_catalog("v")
+
     def test_unique_encounters_repeated(self):
         entry = {"version": "scarlet", "forms": ["ivysaur"]}
         cases = [
@@ -1333,6 +1409,32 @@ class ShippedGameDataTests(TestCase):
                 for entry in data[key]:
                     self.assertEqual(set(entry), {field, "forms"})
                     self.assertEqual(entry["forms"], sorted(set(entry["forms"])))
+
+
+class ShippedOriginBallsTests(TestCase):
+    def test_file_is_well_formed(self):
+        data = json.loads(catalog.ORIGIN_BALLS_FILE.read_text(encoding="utf-8"))
+        self.assertEqual(set(data), {"sources", "notes", "games"})
+        self.assertTrue(data["sources"])
+        groups = [g for game in data["games"] for g in game["versionGroups"]]
+        self.assertEqual(len(groups), len(set(groups)))
+        for game in data["games"]:
+            with self.subTest(groups=game["versionGroups"]):
+                self.assertLessEqual(
+                    set(game) - {"note"},
+                    {"versionGroups", *catalog.ORIGIN_BALL_PATHS},
+                )
+                balls = [b for p in catalog.ORIGIN_BALL_PATHS for b in game[p]]
+                self.assertTrue(balls)
+                self.assertEqual(len(balls), len(set(balls)))
+                self.assertLessEqual(set(balls), set(Pokeball.values))
+
+    def test_legends_arceus_only_hisui_balls(self):
+        # Confirmado pelo usuário: sem Master Ball no Legends: Arceus.
+        data = json.loads(catalog.ORIGIN_BALLS_FILE.read_text(encoding="utf-8"))
+        (game,) = [g for g in data["games"] if "legends-arceus" in g["versionGroups"]]
+        balls = {b for p in catalog.ORIGIN_BALL_PATHS for b in game[p]}
+        self.assertTrue(all(b.startswith("la") for b in balls))
 
 
 class ShippedShinyMethodsTests(TestCase):
