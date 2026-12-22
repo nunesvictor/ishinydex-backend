@@ -2,7 +2,8 @@
 # `catalog-AAAA.MM.DD`, com o catalog.json e o arquivo dos golpes
 # (moves-AAAA.MM.DD.json, #134) anexados.
 #
-# Os dados vêm do PokeAPI/api-data (o JSON estático da PokéAPI), lido do disco
+# Os dados vêm do PokeAPI/api-data (o JSON estático da PokéAPI), num commit
+# fixo (API_DATA_SHA), lido do disco
 # pelo sync_pokeapi: sem instância local da PokéAPI e sem a API pública. Os
 # itens seguráveis de cada jogo (#138) e os golpes do Legends: Z-A (#142) vêm
 # do Pokémon Showdown, num commit fixo (SHOWDOWN_COMMIT), lidos como texto pelo
@@ -27,6 +28,10 @@ env:
   # smogon/pokemon-showdown (MIT): trocar o commit e rodar de novo para
   # pegar itens e golpes novos.
   SHOWDOWN_COMMIT: 5b01be81011ec12efa25dcfff49ea279a6029d6f
+  # PokeAPI/api-data: fixo, para o catálogo sair igual a cada execução.
+  # Atualizar é uma escolha: um commit novo pode trazer dados que o
+  # exportcatalog recusa (ex.: o modo de golpe "reminder").
+  API_DATA_SHA: 447bd5c378bf87da964bfe4dd7487a7bf1d97cbd
   POETRY_VERSION: 2.4.1
 
 jobs:
@@ -68,13 +73,15 @@ jobs:
       # Só os endpoints que o importador lê (o repositório inteiro tem ~300 MB).
       - name: Baixar o api-data
         run: |
-          git clone --depth 1 --filter=blob:none --sparse \
-            https://github.com/PokeAPI/api-data.git api-data
+          git init -q api-data
+          git -C api-data remote add origin https://github.com/PokeAPI/api-data.git
           git -C api-data sparse-checkout set \
             data/api/v2/pokemon-species data/api/v2/pokemon \
             data/api/v2/pokemon-form data/api/v2/version data/api/v2/version-group \
             data/api/v2/evolution-chain data/api/v2/item data/api/v2/move \
             data/api/v2/location data/api/v2/machine
+          git -C api-data fetch -q --depth 1 --filter=blob:none origin "$API_DATA_SHA"
+          git -C api-data checkout -q FETCH_HEAD
           echo "API_DATA_COMMIT=$(git -C api-data rev-parse --short HEAD)" >> "$GITHUB_ENV"
 
       # Só os itens (data/items.ts e, de cada mod, items.ts e scripts.ts) e
