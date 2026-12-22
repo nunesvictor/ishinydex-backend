@@ -130,6 +130,11 @@ class CatalogTests(TestCase):
         patcher = mock.patch.object(catalog, "ORIGIN_BALLS_FILE", self.origin_balls)
         patcher.start()
         self.addCleanup(patcher.stop)
+        self.unique = self.tmp / "unique.json"
+        self.write_game_data(self.unique, "encounters", "version", "scarlet")
+        patcher = mock.patch.object(catalog, "UNIQUE_ENCOUNTERS_FILE", self.unique)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.cutoffs = self.tmp / "cutoffs.json"
         self.write_cutoffs()
         patcher = mock.patch.object(catalog, "HOME_CUTOFFS_FILE", self.cutoffs)
@@ -145,6 +150,11 @@ class CatalogTests(TestCase):
         patcher = mock.patch.object(
             catalog, "REGIONAL_EVOLUTIONS_FILE", self.evolutions
         )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.form_changes = self.tmp / "form_changes.json"
+        self.write_form_changes([])
+        patcher = mock.patch.object(catalog, "FORM_CHANGES_FILE", self.form_changes)
         patcher.start()
         self.addCleanup(patcher.stop)
         self.evolution_methods = self.tmp / "evolution_methods.json"
@@ -246,6 +256,44 @@ class CatalogTests(TestCase):
         ):
             with self.subTest(message=message):
                 self.write_evolutions(edges)
+                with self.assertRaisesMessage(catalog.CatalogError, message):
+                    catalog.build_catalog("v")
+
+    def write_form_changes(self, groups):
+        self.form_changes.write_text(
+            json.dumps({"sources": [], "notes": [], "groups": groups})
+        )
+
+    def make_alt_bulbasaur(self):
+        """Outra forma do Bulbasaur, fora de batalha: entra no dex padrão."""
+        return f.make_form(
+            self.bulba,
+            name="bulbasaur-alt",
+            pokeapi_id=10002,
+            is_default=False,
+            version_group=VersionGroup.objects.get(name="scarlet-violet"),
+        )
+
+    def test_form_changes(self):
+        alt = self.make_alt_bulbasaur()
+        self.write_form_changes([["bulbasaur-alt", "bulbasaur"]])
+        data = catalog.build_catalog("v")
+        self.assertEqual(
+            data["formChanges"], [[self.bulba_form.pokeapi_id, alt.pokeapi_id]]
+        )
+
+    def test_form_changes_errors(self):
+        self.make_alt_bulbasaur()
+        for groups, message in (
+            ([["bulbasaur", "bulbasaur-alt"], ["bulbasaur"]], "repetidas"),
+            ([["bulbasaur"]], "grupo de uma forma"),
+            ([["bulbasaur", "missingno"]], "formas desconhecidas"),
+            ([["bulbasaur", "ivysaur"]], "entre espécies"),
+            # A forma só de batalha não está no dex padrão.
+            ([["bulbasaur", "bulbasaur-battle"]], "fora do dex padrão"),
+        ):
+            with self.subTest(message=message):
+                self.write_form_changes(groups)
                 with self.assertRaisesMessage(catalog.CatalogError, message):
                     catalog.build_catalog("v")
 
@@ -732,6 +780,9 @@ class CatalogTests(TestCase):
         )
         self.assertEqual(data["gameShinyLocks"], [{"version": "scarlet", "forms": [2]}])
         self.assertEqual(
+            data["uniqueEncounters"], [{"version": "scarlet", "forms": [2]}]
+        )
+        self.assertEqual(
             data["alphaForms"], [{"versionGroup": "scarlet-violet", "forms": [2]}]
         )
         self.assertEqual(
@@ -829,6 +880,7 @@ class CatalogTests(TestCase):
             (self.game_forms, "games", "versionGroup"),
             (self.alphas, "games", "versionGroup"),
             (self.game_locks, "locks", "version"),
+            (self.unique, "encounters", "version"),
         ):
             good = "scarlet-violet" if field == "versionGroup" else "scarlet"
             cases = [
@@ -895,6 +947,23 @@ class CatalogTests(TestCase):
         for games, message in cases:
             with self.subTest(message=message):
                 self.write_origin_balls(*games)
+                with self.assertRaisesRegex(catalog.CatalogError, message):
+                    catalog.build_catalog("v")
+
+    def test_unique_encounters_repeated(self):
+        entry = {"version": "scarlet", "forms": ["ivysaur"]}
+        cases = [
+            ([entry, entry], "versão repetida: scarlet"),
+            (
+                [{"version": "scarlet", "forms": ["ivysaur", "ivysaur"]}],
+                "formas repetidas: \\['ivysaur'\\]",
+            ),
+        ]
+        for encounters, message in cases:
+            with self.subTest(message=message):
+                self.unique.write_text(
+                    json.dumps({"sources": [], "notes": [], "encounters": encounters})
+                )
                 with self.assertRaisesRegex(catalog.CatalogError, message):
                     catalog.build_catalog("v")
 
@@ -1329,6 +1398,7 @@ class ShippedGameDataTests(TestCase):
             (catalog.ALPHA_FORMS_FILE, "games", "versionGroup"),
             (catalog.HOME_EGGS_FILE, "games", "versionGroup"),
             (catalog.GAME_SHINY_LOCKS_FILE, "locks", "version"),
+            (catalog.UNIQUE_ENCOUNTERS_FILE, "encounters", "version"),
         ):
             data = json.loads(file.read_text(encoding="utf-8"))
             with self.subTest(file=file.name):
@@ -1510,6 +1580,22 @@ class ShippedShinyLocksTests(TestCase):
                 )
                 self.assertIn(lock["lockType"], {"distro-only", "unobtainable"})
                 self.assertTrue(lock["forms"])
+
+
+class ShippedFormChangesTests(TestCase):
+    def test_file_is_well_formed(self):
+        data = json.loads(catalog.FORM_CHANGES_FILE.read_text(encoding="utf-8"))
+        self.assertEqual(set(data), {"sources", "notes", "groups"})
+        self.assertTrue(data["sources"])
+        names = [name for group in data["groups"] for name in group]
+        self.assertEqual(len(names), len(set(names)))
+        for group in data["groups"]:
+            self.assertGreaterEqual(len(group), 2)
+        # Os casos pedidos na issue (#145) e os que não podem entrar.
+        for form in ("landorus-therian", "tornadus-therian", "hoopa-unbound"):
+            self.assertIn(form, names)
+        for form in ("giratina-origin", "vivillon-poke-ball", "kyurem-white"):
+            self.assertNotIn(form, names)
 
 
 class ShippedRegionalEvolutionsTests(TestCase):

@@ -78,6 +78,12 @@ REGIONAL_EVOLUTIONS_FILE = (
     Path(__file__).resolve().parent.parent / "pokedex/data/regional_evolutions.json"
 )
 
+# Formas da mesma espécie que trocam entre si num jogo e continuam assim no
+# HOME (#145): o Landorus Incarnate que volta Therian.
+FORM_CHANGES_FILE = (
+    Path(__file__).resolve().parent.parent / "pokedex/data/form_changes.json"
+)
+
 # Frases próprias e links "Veja mais" dos métodos de evolução bizarros (#133),
 # e as correções do que a PokéAPI não diz (a versão do Cosmoem).
 EVOLUTION_METHODS_FILE = (
@@ -169,6 +175,12 @@ ORIGIN_BALLS_FILE = (
     Path(__file__).resolve().parent.parent / "pokedex/data/origin_balls.json"
 )
 ORIGIN_BALL_PATHS = ("capture", "egg", "gift", "doubt")
+
+# Encontros que só acontecem uma vez por save (os lendários do Ultra
+# Wormhole em Ultra Sun/Ultra Moon, #146).
+UNIQUE_ENCOUNTERS_FILE = (
+    Path(__file__).resolve().parent.parent / "pokedex/data/unique_encounters.json"
+)
 
 # Formas que podem aparecer como alfa em cada jogo (motivo "Sem alfa" das
 # Caçadas, #123).
@@ -658,6 +670,25 @@ def _form_ids(names: set[str], what: str) -> dict[str, tuple[int, str]]:
     return forms
 
 
+def _form_changes() -> list[list[int]]:
+    """Os grupos de ``FORM_CHANGES_FILE``, com os ids das formas. Falha com
+    forma desconhecida ou repetida, grupo de uma forma só, espécies
+    diferentes no grupo ou forma fora do dex padrão (o HOME não a guarda)."""
+    groups = json.loads(FORM_CHANGES_FILE.read_text(encoding="utf-8"))["groups"]
+    names = [name for group in groups for name in group]
+    if len(set(names)) != len(names):
+        raise CatalogError("trocas de forma com formas repetidas")
+    if alone := [group for group in groups if len(group) < 2]:
+        raise CatalogError(f"trocas de forma com grupo de uma forma: {alone}")
+    forms = _form_ids(set(names), "trocas de forma")
+    if mixed := [group for group in groups if len({forms[n][1] for n in group}) > 1]:
+        raise CatalogError(f"trocas de forma entre espécies: {mixed}")
+    home = set(default_forms().values_list("pokeapi_id", flat=True))
+    if outside := sorted(n for n in names if forms[n][0] not in home):
+        raise CatalogError(f"trocas de forma fora do dex padrão: {outside}")
+    return sorted(sorted(forms[n][0] for n in group) for group in groups)
+
+
 def _game_forms(species_of_group: dict[str, set[str]]) -> list[dict]:
     """As formas de ``REGIONAL_FORMS_FILE``, trocadas pelos ids."""
     return _forms_by_group(REGIONAL_FORMS_FILE, "formas por jogo", species_of_group)
@@ -908,6 +939,37 @@ def _origin_balls() -> list[dict]:
         }
         result += [{"versionGroup": group, **paths} for group in groups]
     return sorted(result, key=lambda entry: entry["versionGroup"])
+
+
+def _unique_encounters(species_of_group: dict[str, set[str]]) -> list[dict]:
+    """Os encontros únicos de ``UNIQUE_ENCOUNTERS_FILE``, com os ids das
+    formas. Falha com versão repetida, forma repetida ou desconhecida, ou
+    com espécie fora das pokédex do jogo."""
+    encounters = json.loads(UNIQUE_ENCOUNTERS_FILE.read_text(encoding="utf-8"))[
+        "encounters"
+    ]
+    forms = _form_ids({n for e in encounters for n in e["forms"]}, "encontros únicos")
+    group_of = dict(Version.objects.values_list("name", "version_group__name"))
+    result, seen = [], set()
+    for encounter in encounters:
+        version = encounter["version"]
+        if version in seen:
+            raise CatalogError(f"encontros únicos com versão repetida: {version}")
+        seen.add(version)
+        names = encounter["forms"]
+        if repeated := sorted({n for n in names if names.count(n) > 1}):
+            raise CatalogError(
+                f"encontros únicos de {version} com formas repetidas: {repeated}"
+            )
+        species = species_of_group.get(group_of.get(version, ""))
+        if species is None:
+            raise CatalogError(f"encontros únicos sem pokédex: {version}")
+        if outside := [n for n in names if forms[n][1] not in species]:
+            raise CatalogError(
+                f"encontros únicos de {version} fora das pokédex do jogo: {outside}"
+            )
+        result.append({"version": version, "forms": sorted(forms[n][0] for n in names)})
+    return result
 
 
 def _shiny_methods() -> list[dict]:
@@ -1199,6 +1261,10 @@ def build_catalog(version: str) -> dict:
         # As Pokébolas possíveis por jogo de origem (grupo da versão do OT),
         # por caminho; o app usa a união deles (#144). Chave nova, aditiva.
         "originBalls": _origin_balls(),
+        # Formas que só se encontram uma vez por save em cada versão (os
+        # lendários do Ultra Wormhole, #146): a caçada gasta o encontro.
+        # Chave nova, aditiva.
+        "uniqueEncounters": _unique_encounters(species_of_group),
         # Formas que podem aparecer como alfa em cada jogo (Legends: Arceus e
         # Legends: Z-A), para o motivo "Sem alfa". Chave nova, aditiva.
         "alphaForms": _alpha_forms(species_of_group),
@@ -1208,6 +1274,10 @@ def build_catalog(version: str) -> dict:
         # Evoluções entre formas das famílias com forma regional (#121):
         # pares [de, para] e as formas que não evoluem. Chave nova, aditiva.
         "formEvolutions": _form_evolutions(),
+        # Grupos de formas da mesma espécie que trocam entre si num jogo e
+        # continuam assim no HOME (#145), para a volta de um espécime com
+        # outra forma. Chave nova, aditiva.
+        "formChanges": _form_changes(),
         # Como cada forma evolui (#133): os métodos da PokéAPI por par de
         # formas e jogo, com o padrão, os nomes em inglês dos itens, golpes e
         # lugares, e a frase e o link "Veja mais" nos casos bizarros. Chave
