@@ -1,0 +1,26 @@
+{
+  "sources": [
+    "https://www.serebii.net/ultrasunultramoon/legendary.shtml",
+    "https://gamewith.net/pokemon-usum/59640",
+    "https://www.dittobase.com/ultra-sun-ultra-moon/pokedex/tornadus"
+  ],
+  "notes": [
+    "Encontros que só acontecem uma vez por save (#146): depois de capturar ou derrotar, o encontro não volta, e a caçada daquele save se gasta (consultado em 2026-12-21).",
+    "Ultra Sun/Ultra Moon: os lendários do Ultra Wormhole (Ultra Warp Ride) aparecem uma vez cada e não voltam depois de capturados ou derrotados; só os Ultra Beasts se repetem. A Bulbapedia recusou o acesso automatizado; a lista e a divisão por versão vêm do Serebii (tabela de lendários) e batem com os exclusivos de version_exclusives.json; GameWith e Dittobase confirmam o encontro único.",
+    "Formas: a padrão de cada espécie (incarnate, altered, neutral), que é a que o jogo dá. Sword/Shield (Max Raid, Aventura Dinamax) fica para depois."
+  ],
+  "encounters": [
+    {
+      "version": "ultra-sun",
+      "forms": [
+        "articuno", "azelf", "cobalion", "cresselia", "dialga", "giratina-altered", "groudon", "heatran", "ho-oh", "kyurem", "landorus-incarnate", "latios", "mesprit", "mewtwo", "moltres", "raikou", "rayquaza", "regice", "regirock", "registeel", "reshiram", "suicune", "terrakion", "tornadus-incarnate", "uxie", "virizion", "xerneas-neutral", "zapdos"
+      ]
+    },
+    {
+      "version": "ultra-moon",
+      "forms": [
+        "articuno", "azelf", "cobalion", "cresselia", "entei", "giratina-altered", "kyogre", "kyurem", "landorus-incarnate", "latias", "lugia", "mesprit", "mewtwo", "moltres", "palkia", "rayquaza", "regice", "regigigas", "regirock", "registeel", "suicune", "terrakion", "thundurus-incarnate", "uxie", "virizion", "yveltal", "zapdos", "zekrom"
+      ]
+    }
+  ]
+}

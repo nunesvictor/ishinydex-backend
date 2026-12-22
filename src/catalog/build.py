@@ -168,6 +168,12 @@ GAME_SHINY_LOCKS_FILE = (
     Path(__file__).resolve().parent.parent / "pokedex/data/game_shiny_locks.json"
 )
 
+# Encontros que só acontecem uma vez por save (os lendários do Ultra
+# Wormhole em Ultra Sun/Ultra Moon, #146).
+UNIQUE_ENCOUNTERS_FILE = (
+    Path(__file__).resolve().parent.parent / "pokedex/data/unique_encounters.json"
+)
+
 # Formas que podem aparecer como alfa em cada jogo (motivo "Sem alfa" das
 # Caçadas, #123).
 ALPHA_FORMS_FILE = (
@@ -897,6 +903,37 @@ def _game_shiny_locks(species_of_group: dict[str, set[str]]) -> list[dict]:
     return result
 
 
+def _unique_encounters(species_of_group: dict[str, set[str]]) -> list[dict]:
+    """Os encontros únicos de ``UNIQUE_ENCOUNTERS_FILE``, com os ids das
+    formas. Falha com versão repetida, forma repetida ou desconhecida, ou
+    com espécie fora das pokédex do jogo."""
+    encounters = json.loads(UNIQUE_ENCOUNTERS_FILE.read_text(encoding="utf-8"))[
+        "encounters"
+    ]
+    forms = _form_ids({n for e in encounters for n in e["forms"]}, "encontros únicos")
+    group_of = dict(Version.objects.values_list("name", "version_group__name"))
+    result, seen = [], set()
+    for encounter in encounters:
+        version = encounter["version"]
+        if version in seen:
+            raise CatalogError(f"encontros únicos com versão repetida: {version}")
+        seen.add(version)
+        names = encounter["forms"]
+        if repeated := sorted({n for n in names if names.count(n) > 1}):
+            raise CatalogError(
+                f"encontros únicos de {version} com formas repetidas: {repeated}"
+            )
+        species = species_of_group.get(group_of.get(version, ""))
+        if species is None:
+            raise CatalogError(f"encontros únicos sem pokédex: {version}")
+        if outside := [n for n in names if forms[n][1] not in species]:
+            raise CatalogError(
+                f"encontros únicos de {version} fora das pokédex do jogo: {outside}"
+            )
+        result.append({"version": version, "forms": sorted(forms[n][0] for n in names)})
+    return result
+
+
 def _shiny_methods() -> list[dict]:
     """Os métodos de ``SHINY_METHODS_FILE``. Falha com id repetido, sem
     unidade, com unidade fora de ``SHINY_METHOD_UNITS`` ou com versão
@@ -1183,6 +1220,10 @@ def build_catalog(version: str) -> dict:
         # jogo; e as formas que não podem ser shiny em cada versão.
         "gameForms": _game_forms(species_of_group),
         "gameShinyLocks": _game_shiny_locks(species_of_group),
+        # Formas que só se encontram uma vez por save em cada versão (os
+        # lendários do Ultra Wormhole, #146): a caçada gasta o encontro.
+        # Chave nova, aditiva.
+        "uniqueEncounters": _unique_encounters(species_of_group),
         # Formas que podem aparecer como alfa em cada jogo (Legends: Arceus e
         # Legends: Z-A), para o motivo "Sem alfa". Chave nova, aditiva.
         "alphaForms": _alpha_forms(species_of_group),
