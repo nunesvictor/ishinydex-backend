@@ -1429,12 +1429,15 @@ class ShippedOriginBallsTests(TestCase):
                 self.assertEqual(len(balls), len(set(balls)))
                 self.assertLessEqual(set(balls), set(Pokeball.values))
 
-    def test_legends_arceus_only_hisui_balls(self):
-        # Confirmado pelo usuário: sem Master Ball no Legends: Arceus.
+    def test_legends_arceus_hisui_balls_and_cherish(self):
+        # Confirmado pelo usuário: sem Master Ball no Legends: Arceus; as
+        # capturas são nas bolas de Hisui, e as distribuições na Cherish
+        # Ball (#154).
         data = json.loads(catalog.ORIGIN_BALLS_FILE.read_text(encoding="utf-8"))
         (game,) = [g for g in data["games"] if "legends-arceus" in g["versionGroups"]]
-        balls = {b for p in catalog.ORIGIN_BALL_PATHS for b in game[p]}
-        self.assertTrue(all(b.startswith("la") for b in balls))
+        self.assertTrue(all(b.startswith("la") for b in game["capture"]))
+        self.assertEqual(game["gift"], ["cherish-ball"])
+        self.assertEqual(game["egg"] + game["doubt"], [])
 
 
 class ShippedShinyMethodsTests(TestCase):
